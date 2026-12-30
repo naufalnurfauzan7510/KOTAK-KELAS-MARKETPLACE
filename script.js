@@ -37,14 +37,48 @@ const rp = (angka) => 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
 
 // alert notif
 const toast = (pesan) => {
-  const el = $('#toast');
+  const el = $('#toast-ok');
   el.textContent = pesan;
-  el.classList.add('on');
-  setTimeout(() => el.classList.remove('on'), 2800);
+  el.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { el.hidden = true; }, 3000);
 };
 
-// alert error di form
-const fail = (pesan) => { $('#err').textContent = pesan; };
+// error sistem: tetap tampil sampai ditutup
+const TERJEMAH = [
+  [/rate limit/i, 'Batas pengiriman email tercapai, coba lagi nanti'],
+  [/already registered/i, 'Email sudah terdaftar'],
+  [/duplicate key.*wa/i, 'Nomor WhatsApp sudah dipakai'],
+  [/failed to fetch|network/i, 'Koneksi bermasalah, periksa internetmu'],
+  [/row-level security|permission denied/i, 'Kamu tidak punya akses']
+];
+const notifError = (pesan) => {
+  const teks = TERJEMAH.find(([pola]) => pola.test(pesan))?.[1] || pesan;
+  const wadah = $('#toast-err');
+  if ([...wadah.children].some((x) => x.firstChild.textContent === teks)) return;
+  if (wadah.children.length >= 3) wadah.firstChild.remove();
+  const kotak = document.createElement('div');
+  const isi = document.createElement('span');
+  const x = document.createElement('button');
+  isi.textContent = teks;
+  x.type = 'button';
+  x.textContent = '✕';
+  x.setAttribute('aria-label', 'Tutup');
+  x.onclick = () => kotak.remove();
+  kotak.append(isi, x);
+  wadah.append(kotak);
+};
+
+// error di form; tombol bergoyang kalau soal password
+const fail = (pesan) => {
+  $('#err').textContent = pesan;
+  const b = $('#view form .btn.y');
+  if (b && /password/i.test(pesan)) {
+    b.classList.remove('goyang');
+    void b.offsetWidth; // ulang animasi
+    b.classList.add('goyang');
+  }
+};
 
 
 function konfirmasi({ judul, teks, ya = 'Ya', batal = 'Batal', icon = 'trash-2' }) {
@@ -96,9 +130,9 @@ const Storage = {
   getAll: (k) => db[k],
   getById: (k, id) => db[k].find((x) => x.id === id),
   getObj(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-  setObj(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Gagal menyimpan riwayat'); } }
+  setObj(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { notifError('Gagal menyimpan riwayat'); } }
 };
-const hasil = ({ data, error }) => { if (error) { toast(error.message); throw error; } return data; };
+const hasil = ({ data, error }) => { if (error) { notifError(error.message); throw error; } return data; };
 // shortcut: memuat maks. 1000 baris per tabel; tambah paginasi kalau sudah lebih
 async function load() {
   uidSaya = (await sb.auth.getSession()).data.session?.user.id || null;
@@ -574,7 +608,7 @@ const F = {
     if (!Number.isInteger(jumlah) || jumlah < 1) return fail('Jumlah minimal 1');
     const w = window.open('', '_blank'); // dibuka sebelum await supaya tidak diblokir
     const { data: id, error } = await sb.rpc('buat_pesanan', { pid: p.id, n: d.nama, k: d.kelas, j: jumlah, c: d.catatan });
-    if (error) { w?.close(); return fail(error.message); }
+    if (error) { w?.close(); return notifError(error.message); }
     Storage.setObj('kk_my', [...(Storage.getObj('kk_my') || []), id]);
     const link = waLink({ jumlah, total: jumlah * p.harga, namaPembeli: d.nama, kelasPembeli: d.kelas, catatan: d.catatan }, p, sellerOf(p.sellerId));
     await load();
@@ -607,7 +641,7 @@ const F = {
     if (galat) return fail(galat);
     const profil = { nama: d.nama.trim(), kelas: d.kelas.trim(), wa: toWA(d.wa), toko: d.toko.trim(), deskripsi: d.deskripsi.trim() };
     const { data, error } = await sb.auth.signUp({ email: d.email, password: d.password, options: { data: profil, emailRedirectTo: location.origin } });
-    if (error) return fail(error.message);
+    if (error) return notifError(error.message);
     if (!data.session) return fail('Cek emailmu untuk konfirmasi, lalu masuk.');
     await masuk();
   },
@@ -734,13 +768,13 @@ document.addEventListener('change', async (e) => {
   if (!file) return;
 
   const fotoProfil = t.dataset.file === 'profil';
-  if (!fotoProfil && tmp.fotos.length >= 3) return toast('Maksimal 3 foto');
+  if (!fotoProfil && tmp.fotos.length >= 3) return notifError('Maksimal 3 foto');
   try {
     const hasil = await compress(file, fotoProfil ? 300 : 800);
     tmp.fotos = fotoProfil ? [hasil] : [...tmp.fotos, hasil];
     showPrev();
   } catch (pesan) {
-    toast(pesan);
+    notifError(pesan);
   }
 });
 
