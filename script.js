@@ -36,12 +36,18 @@ const rp = (angka) => 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
 // id unik sederhana
 
 // alert notif
-const toast = (pesan) => {
+// sukses / peringatan ringan: hilang sendiri, tanpa X
+const tutup = (el, selesai) => { el.classList.add('out'); return setTimeout(selesai, 150); };
+const toast = (pesan, jenis = 'ok') => {
   const el = $('#toast-ok');
+  clearTimeout(toast.t);
+  clearTimeout(toast.u);
+  el.hidden = true;
+  void el.offsetWidth; // ulang animasi
+  el.className = jenis;
   el.textContent = pesan;
   el.hidden = false;
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => { el.hidden = true; }, 3000);
+  toast.t = setTimeout(() => { toast.u = tutup(el, () => { el.hidden = true; }); }, 3000);
 };
 
 // error sistem: tetap tampil sampai ditutup
@@ -54,6 +60,7 @@ const TERJEMAH = [
 ];
 const notifError = (pesan) => {
   const teks = TERJEMAH.find(([pola]) => pola.test(pesan))?.[1] || pesan;
+  if (/melebihi stok|jumlah harus|terlalu ramai|maksimal|foto|sudah dinilai/i.test(teks)) return toast(teks, 'warn');
   const wadah = $('#toast-err');
   if ([...wadah.children].some((x) => x.firstChild.textContent === teks)) return;
   if (wadah.children.length >= 3) wadah.firstChild.remove();
@@ -64,7 +71,7 @@ const notifError = (pesan) => {
   x.type = 'button';
   x.textContent = '✕';
   x.setAttribute('aria-label', 'Tutup');
-  x.onclick = () => kotak.remove();
+  x.onclick = () => tutup(kotak, () => kotak.remove());
   kotak.append(isi, x);
   wadah.append(kotak);
 };
@@ -396,14 +403,14 @@ function vDetail(id) {
         <span class="badge ${p.status}">${p.status === 'ready' ? 'READY' : 'PRE-ORDER'}</span>
         <h1>${esc(p.nama)}</h1><b class="price">${rp(p.harga)}</b><p>${esc(p.deskripsi)}</p>
         <p class="info"><i data-lucide="${p.status === 'ready' ? 'package' : 'clock'}"></i>${p.status === 'ready' ? 'Stok: ' + p.stok : 'Estimasi siap: ' + esc(p.estimasiPO)}</p>
-        <a class="btn y" href="/pesan/${p.id}">${p.status === 'ready' ? 'Beli Sekarang' : 'Pre-Order'}</a>
       </div>
       <div class="glass box seller rv">${img(s.foto, s.toko, 'av')}<div><h3>${esc(s.toko)}</h3><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}</div></div>
-      <div class="row">
-        <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${toWA(s.wa)}"><i data-lucide="message-circle"></i>WhatsApp</a>
-        <a class="btn o" href="/penjual/${s.id}">Profil penjual</a>
-      </div>
-    </div></div>`;
+    </div></div>
+  <div class="beli">
+    <a target="_blank" rel="noopener" href="https://wa.me/${toWA(s.wa)}"><i data-lucide="message-circle"></i>Chat</a>
+    <a href="/penjual/${s.id}"><i data-lucide="store"></i>Toko</a>
+    ${p.status === 'ready' && p.stok < 1 ? '<span class="pesan habis">Stok Habis</span>' : `<a class="pesan" href="/pesan/${p.id}">${p.status === 'ready' ? 'Pesan Sekarang' : 'Pre-Order Sekarang'}</a>`}
+  </div>`;
 }
 
 // info penjual
@@ -819,6 +826,7 @@ function isiEdit(id) {
 
 function route() {
   const [, a = '', b] = location.pathname.split('/');
+  document.body.classList.toggle('di-produk', a === 'produk' && !!b);
 
   // dashboard dan produk baru untuk penjual yang login
   if (['dashboard', 'produk-baru', 'profil'].includes(a) && !me()) {
