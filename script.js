@@ -80,6 +80,7 @@ const notifError = (pesan) => {
 const fail = (pesan) => {
   $('#err').textContent = pesan;
   const b = $('#view form .btn.y');
+  b?.classList.remove('muat');
   if (b && /password/i.test(pesan)) {
     b.classList.remove('goyang');
     void b.offsetWidth; // ulang animasi
@@ -405,12 +406,13 @@ function vDetail(id) {
         <p class="info"><i data-lucide="${p.status === 'ready' ? 'package' : 'clock'}"></i>${p.status === 'ready' ? 'Stok: ' + p.stok : 'Estimasi siap: ' + esc(p.estimasiPO)}</p>
       </div>
       <div class="glass box seller rv">${img(s.foto, s.toko, 'av')}<div><h3>${esc(s.toko)}</h3><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}</div></div>
-    </div></div>
+    
   <div class="beli">
     <a target="_blank" rel="noopener" href="https://wa.me/${toWA(s.wa)}"><i data-lucide="message-circle"></i>Chat</a>
     <a href="/penjual/${s.id}"><i data-lucide="store"></i>Toko</a>
     ${p.status === 'ready' && p.stok < 1 ? '<span class="pesan habis">Stok Habis</span>' : `<a class="pesan" href="/pesan/${p.id}">${p.status === 'ready' ? 'Pesan Sekarang' : 'Pre-Order Sekarang'}</a>`}
-  </div>`;
+  </div>
+    </div></div>`;
 }
 
 // info penjual
@@ -488,9 +490,9 @@ function vLogin() {
     <h1>Masuk Penjual</h1>
     ${fldi('email', 'Email', 'email', 'mail', '', 'autocomplete="email"')}
     ${fldi('password', 'Password', 'password', 'lock', '', 'placeholder="Password kamu" autocomplete="current-password"')}
+    <button type="button" class="lupa" data-c="lupa">Lupa password?</button>
     <p class="err" id="err"></p>
     <button class="btn y">Masuk</button>
-    <button type="button" class="btn o" data-c="lupa">Lupa password</button>
     <p class="alt">Belum punya akun? <a href="/daftar"><b>Daftar</b></a></p>
   </form></div>`;
 }
@@ -532,7 +534,7 @@ function vDash() {
   }).join('');
 
   return `<div class="split dash">
-    <aside class="side"><div class="glass box c">${img(s.foto, s.toko, 'av big')}<h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}<a class="btn o" href="/profil">Edit profil</a>${s.approved ? '' : '<p class="warn">Menunggu persetujuan admin. Produkmu belum tampil ke pembeli.</p>'}<button class="btn o" data-c="logout"><i data-lucide="log-out"></i>Keluar</button></div></aside>
+    <aside class="side"><div class="glass box c">${img(s.foto, s.toko, 'av big')}<h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}<a class="btn o" href="/profil">Edit profil</a>${s.approved ? '' : '<p class="warn">Tokomu dinonaktifkan admin. Produkmu tidak tampil ke pembeli.</p>'}<button class="btn o" data-c="logout"><i data-lucide="log-out"></i>Keluar</button></div></aside>
     <div class="main">
       <div class="between"><h2>Produk Saya</h2><a class="btn y sm" href="/produk-baru"><i data-lucide="plus"></i>Tambah</a></div>
       <div class="cards2">${kartuProduk || '<p class="empty">Belum ada produk.</p>'}</div>
@@ -705,6 +707,11 @@ async function masuk() {
     hasil(await sb.from('sellers').insert({ id: u.id, nama, kelas, wa, toko, deskripsi }));
     await load();
   }
+  const b = $('#view form .btn.y');
+  if (b?.classList.contains('muat')) {
+    b.classList.replace('muat', 'ok');
+    await new Promise((selesai) => setTimeout(selesai, 600));
+  }
   go('/dashboard');
 }
 
@@ -715,7 +722,8 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const b = form.querySelector('.btn.y');
   b.disabled = true; // cegah kirim dobel
-  Promise.resolve(F[form.dataset.f](form)).finally(() => { b.disabled = false; });
+  if (['login', 'daftar'].includes(form.dataset.f)) b.classList.add('muat');
+  Promise.resolve(F[form.dataset.f](form)).finally(() => { b.disabled = false; b.classList.remove('muat', 'ok'); });
 });
 
 // klik tombol
@@ -797,7 +805,7 @@ const reveal = () => document.querySelectorAll('.rv:not(.in)').forEach((el) => i
 
 const INFO = {
   belanja: ['Cara Belanja', 'Pilih produk, isi form pesanan, lalu kirim lewat WhatsApp. Setelah penjual menandai selesai, beri rating di menu Pesanan.'],
-  jual: ['Cara Jual', 'Daftar dengan email, tunggu persetujuan admin, lalu tambah produk dan kelola pesanan di dashboard.'],
+  jual: ['Cara Jual', 'Daftar dengan email, lalu tambah produk dan kelola pesanan di dashboard.'],
   privasi: ['Kebijakan Privasi', 'Nomor WhatsApp, nama toko, dan kelas penjual tampil ke publik. Nama dan kelas pembeli dilihat penjual, dan nama pembeli tampil di ulasan. Email penjual tidak ditampilkan. Untuk menghapus data, hubungi admin.']
 };
 const vInfo = (k) => Object.hasOwn(INFO, k) ? `${back('/')}<div class="glass box"><h1>${INFO[k][0]}</h1><p>${INFO[k][1]}</p></div>` : nf();
@@ -826,7 +834,6 @@ function isiEdit(id) {
 
 function route() {
   const [, a = '', b] = location.pathname.split('/');
-  document.body.classList.toggle('di-produk', a === 'produk' && !!b);
 
   // dashboard dan produk baru untuk penjual yang login
   if (['dashboard', 'produk-baru', 'profil'].includes(a) && !me()) {
