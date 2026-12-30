@@ -1764,8 +1764,6 @@ a.seller {
   }
 
   .split .side {
-    position: sticky;
-    top: calc(var(--top) + 78px);
   }
 
   .split.dash .side {
@@ -2038,14 +2036,6 @@ html { scrollbar-gutter: stable; }
 body { background: #f4f5f7; }
 .glass { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
 
-/* bar pesan di halaman produk */
-.beli { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; background: #fff; border-top: 1px solid #e5e7eb; padding-bottom: env(safe-area-inset-bottom, 0px); animation: naik .2s ease-out; }
-.beli a, .beli .pesan { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 72px; min-height: 60px; color: var(--blue); font-size: 12px; text-decoration: none; border-right: 1px solid #e5e7eb; }
-.beli .pesan { flex: 1; width: auto; border: 0; background: var(--yellow); color: var(--blue-dark); font-size: 16px; font-weight: 800; text-transform: uppercase; }
-.beli .habis { background: #d1d5db; color: #4b5563; }
-body.di-produk #view { padding-bottom: 96px; }
-@media (min-width: 960px) { .beli { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 100%); animation: none; border: 1px solid #e5e7eb; border-bottom: 0; } }
-@keyframes naik { from { transform: translateY(100%); } }
 
 /* notifikasi lebih besar, garis waktu, animasi */
 #toast { max-width: min(400px, calc(100vw - 24px)); }
@@ -2061,12 +2051,26 @@ body.di-produk #view { padding-bottom: 96px; }
 @keyframes waktu { to { transform: scaleX(0); } }
 .btn, .beli a, .chip { transition: transform .1s ease-in-out; }
 .btn:active, .beli a:active, .chip:active { transform: scale(.96); }
-@media (max-width: 959px) { body.di-produk #toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); } }
-@media (prefers-reduced-motion: reduce) { .beli, .goyang, #toast div, #toast-ok::after { animation: none !important; } }
-@media (max-width: 959px) { body.di-produk .bottom { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .goyang, #toast div, #toast-ok::after { animation: none !important; } }
 
 /* netral: header, menu, judul */
 .top { background: #f4f5f7; }
 .top-in, .bottom.glass { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid #e5e7eb; box-shadow: 0 2px 8px rgba(17, 24, 39, .06); }
 h1, h2, h3 { color: var(--ink); }
 .glass { border-color: #e5e7eb; }
+
+/* tombol pesan di bawah kartu toko */
+.beli { display: flex; gap: 10px; margin-top: 12px; }
+.beli a, .beli .pesan { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 999px; background: #fff; border: 1px solid #e5e7eb; color: var(--blue); font-size: 0; text-decoration: none; }
+.beli .pesan { flex: 1; border: 0; background: var(--yellow); color: var(--blue-dark); font-size: 15px; font-weight: 800; text-transform: uppercase; }
+.beli .habis { background: #d1d5db; color: #4b5563; }
+
+.lupa { align-self: flex-end; margin-left: auto; display: block; background: none; border: 0; padding: 8px 0; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
+
+/* morph: tombol jadi bulat berputar, lalu centang */
+form .btn.y { transition: width .25s ease-in-out, border-radius .25s ease-in-out, transform .1s ease-in-out; }
+form .btn.y.muat, form .btn.y.ok, .auth form .btn.y.muat, .auth form .btn.y.ok { width: 52px; min-width: 52px; height: 52px; padding: 0; margin-inline: auto; align-self: center; border-radius: 50%; font-size: 0; opacity: 1; justify-content: center; }
+.btn.y.muat > *, .btn.y.ok > * { display: none; }
+.btn.y.muat::after { content: ''; width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--blue-dark); border-right-color: transparent; animation: putar .7s linear infinite; }
+.btn.y.ok::after { content: '✓'; font-size: 24px; font-weight: 800; color: var(--blue-dark); }
+@keyframes putar { to { transform: rotate(360deg); } }
