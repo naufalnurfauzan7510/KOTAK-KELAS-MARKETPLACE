@@ -42,7 +42,10 @@
   </nav>
 
   <!-- Notifikasi singkat (toast) -->
-  <div id="toast" role="status"></div>
+  <div id="toast">
+    <div id="toast-err" role="alert"></div>
+    <div id="toast-ok" role="status" hidden></div>
+  </div>
 
   <script src="/supabase.js"></script>
   <script src="/config.js"></script>

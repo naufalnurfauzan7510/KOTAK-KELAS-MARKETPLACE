@@ -1431,29 +1431,7 @@ a.seller {
 }
 
 /* Toast: tampil di bawah navbar, benar-benar tersembunyi saat tidak aktif */
-#toast {
-  position: fixed;
-  top: calc(var(--top) + 12px);
-  left: 50%;
-  transform: translate(-50%, -20px);
-  background: var(--blue-dark);
-  color: #fff;
-  padding: 12px 20px;
-  border-radius: 999px;
-  z-index: 50;
-  transition: .3s ease;
-  font-weight: 600;
-  max-width: 90%;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
 
-#toast.on {
-  transform: translate(-50%, 0);
-  opacity: 1;
-  visibility: visible;
-}
 
 
 /* ===== 10. ANIMASI ===== */
@@ -2068,3 +2046,19 @@ a.seller {
 }
 .back{position:static}
 html { scrollbar-gutter: stable; }
+
+/* notifikasi kanan bawah: error di atas, sukses di bawahnya */
+#toast { position: fixed; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: min(340px, calc(100vw - 24px)); }
+#toast-err { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+#toast-err div, #toast-ok { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; color: #fff; font-size: 14px; }
+#toast-ok { background: #15803d; }
+#toast-ok[hidden] { display: none; }
+#toast-err div { background: #b91c1c; }
+#toast-err button { background: none; border: 0; color: #fff; font-size: 16px; min-width: 32px; min-height: 32px; cursor: pointer; }
+@media (min-width: 960px) { #toast { right: 24px; bottom: 24px; } }
+
+/* tanpa glow pada tombol */
+.btn, .btn:hover, .auth form .btn, .chip, .back, nav a { box-shadow: none !important; }
+
+.goyang { animation: goyang .4s; }
+@keyframes goyang { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
