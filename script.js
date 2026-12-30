@@ -34,7 +34,6 @@ const esc = (teks) => String(teks ?? '').replace(/[&<>"']/g, (c) => ({
 const rp = (angka) => 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
 
 // id unik sederhana
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // alert notif
 const toast = (pesan) => {
@@ -219,7 +218,7 @@ const authSide = `<aside class="auth-side"><h2>Jualan hasil praktek jadi lebih m
 function authTop(aktif) {
   const login = aktif === 'login';
   return `<div class="auth-top">
-    <a class="auth-back" href="#/" aria-label="Kembali ke beranda"><i data-lucide="arrow-left"></i></a>
+    <a class="auth-back" href="/" aria-label="Kembali ke beranda"><i data-lucide="arrow-left"></i></a>
     <span class="auth-brand"><i data-lucide="package"></i>Kotak Kelas</span>
     <span class="auth-ic"><i data-lucide="${login ? 'store' : 'sparkles'}"></i></span>
     <h1>${login ? 'Halo, Penjual!' : 'Buka Tokomu'}</h1>
@@ -229,7 +228,7 @@ function authTop(aktif) {
 // card produk di daftar
 function cardP(p) {
   const s = sellerOf(p.sellerId) || {};
-  return `<a class="card glass rv" href="#/produk/${p.id}">
+  return `<a class="card glass rv" href="/produk/${p.id}">
     ${img(p.fotos[0], p.nama, 'pimg')}
     <span class="badge ${p.status}">${p.status === 'ready' ? 'READY' : 'PRE-ORDER'}</span>
     <div class="pb"><h3>${esc(p.nama)}</h3><b>${rp(p.harga)}</b><small>${esc(s.toko)} · ${esc(s.kelas)}</small>${star(p.sellerId)}</div></a>`;
@@ -275,11 +274,11 @@ function vFooter() {
   const janji = JANJI
     .map(([ikon, judul, ket]) => `<li><span class="sf-ic"><i data-lucide="${ikon}"></i></span><div><b>${judul}</b><small>${ket}</small></div></li>`)
     .join('');
-  const tentang = [['#/', 'house', 'Tentang Kami'], ['#/info/belanja', 'shopping-bag', 'Cara Belanja'], ['#/info/jual', 'store', 'Cara Jual'], ['#/info/privasi', 'shield', 'Kebijakan Privasi']]
+  const tentang = [['/', 'house', 'Tentang Kami'], ['/info/belanja', 'shopping-bag', 'Cara Belanja'], ['/info/jual', 'store', 'Cara Jual'], ['/info/privasi', 'shield', 'Kebijakan Privasi']]
     .map(([href, ikon, label]) => `<a href="${href}"><i data-lucide="${ikon}"></i>${label}</a>`)
     .join('');
   return `<footer class="sf"><div class="sf-in">
-    <div class="sf-brand"><a class="logo" href="#/"><i data-lucide="package"></i>Kotak Kelas</a><p>Marketplace mini untuk siswa SMK yang berjualan produk hasil praktek dan usaha kelas.</p></div>
+    <div class="sf-brand"><a class="logo" href="/"><i data-lucide="package"></i>Kotak Kelas</a><p>Marketplace mini untuk siswa SMK yang berjualan produk hasil praktek dan usaha kelas.</p></div>
     <div><h2>Janji Kami</h2><ul class="sf-list">${janji}</ul></div>
     <nav aria-label="tentang footer"><h2>Informasi</h2><div class="sf-links">${tentang}</div></nav></div>
     <p class="sf-bar">Kotak Kelas - Karya siswa XI SIJA</p></footer>`;
@@ -331,7 +330,7 @@ function vHome() {
 
   return `<section class="hero rv"><div class="hero-t">
       <div class="hslides">${slide}</div>
-      <div class="hbtn"><a class="btn y" href="#/produk">Belanja Sekarang</a>${titik}</div></div>
+      <div class="hbtn"><a class="btn y" href="/produk">Belanja Sekarang</a>${titik}</div></div>
     <div class="hero-art" aria-hidden="true">
       <span class="ob ob1"><i data-lucide="cake-slice"></i></span>
       <span class="ob ob2"><i data-lucide="cup-soda"></i></span>
@@ -341,7 +340,7 @@ function vHome() {
   <h2>Produk Terbaru</h2>
   <div class="grid" id="list">${listP()}</div>
   <h2>Penjual Terbaik</h2>
-  <div class="sellers">${penjualTerbaik.map(({ s }) => `<a class="glass box seller rv" href="#/penjual/${s.id}">${img(s.foto, s.toko, 'av')}<div><h3>${esc(s.toko)}</h3><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}</div></a>`).join('') || '<p class="empty">Belum ada penjual terdaftar.</p>'}</div>
+  <div class="sellers">${penjualTerbaik.map(({ s }) => `<a class="glass box seller rv" href="/penjual/${s.id}">${img(s.foto, s.toko, 'av')}<div><h3>${esc(s.toko)}</h3><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}</div></a>`).join('') || '<p class="empty">Belum ada penjual terdaftar.</p>'}</div>
   ${vFooter()}`;
 }
 
@@ -355,7 +354,7 @@ function vDetail(id) {
   if (!p) return nf();
   const s = sellerOf(p.sellerId) || {};
   const foto = p.fotos.length ? p.fotos : [''];
-  return `${back('#/produk')}
+  return `${back('/produk')}
   <div class="dwrap">
     <div class="dl"><div class="gal glass">${foto.map((f) => img(f, p.nama, 'gimg')).join('')}</div></div>
     <div class="dr">
@@ -363,12 +362,12 @@ function vDetail(id) {
         <span class="badge ${p.status}">${p.status === 'ready' ? 'READY' : 'PRE-ORDER'}</span>
         <h1>${esc(p.nama)}</h1><b class="price">${rp(p.harga)}</b><p>${esc(p.deskripsi)}</p>
         <p class="info"><i data-lucide="${p.status === 'ready' ? 'package' : 'clock'}"></i>${p.status === 'ready' ? 'Stok: ' + p.stok : 'Estimasi siap: ' + esc(p.estimasiPO)}</p>
-        <a class="btn y" href="#/pesan/${p.id}">${p.status === 'ready' ? 'Beli Sekarang' : 'Pre-Order'}</a>
+        <a class="btn y" href="/pesan/${p.id}">${p.status === 'ready' ? 'Beli Sekarang' : 'Pre-Order'}</a>
       </div>
       <div class="glass box seller rv">${img(s.foto, s.toko, 'av')}<div><h3>${esc(s.toko)}</h3><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}</div></div>
       <div class="row">
         <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${toWA(s.wa)}"><i data-lucide="message-circle"></i>WhatsApp</a>
-        <a class="btn o" href="#/penjual/${s.id}">Profil penjual</a>
+        <a class="btn o" href="/penjual/${s.id}">Profil penjual</a>
       </div>
     </div></div>`;
 }
@@ -379,7 +378,7 @@ function vSeller(id) {
   if (!s) return nf();
   const ulasan = Storage.getAll('kk_reviews').filter((x) => x.sellerId === id).reverse();
   const produk = Storage.getAll('kk_products').filter((p) => p.sellerId === id);
-  return `${back('#/')}
+  return `${back('/')}
   <div class="split">
     <aside class="side"><div class="glass box c">${img(s.foto, s.toko, 'av big')}<h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small><p>${esc(s.deskripsi)}</p>${star(id)}</div></aside>
     <div class="main">
@@ -395,7 +394,7 @@ function vPesan(id) {
   const p = Storage.getById('kk_products', id);
   if (!p) return nf();
   const s = sellerOf(p.sellerId) || {};
-  return `${back('#/produk/' + id)}
+  return `${back('/produk/' + id)}
   <div class="split">
     <aside class="side sum glass box c">${img(p.fotos[0], p.nama, 'sumimg')}<span class="badge ${p.status}">${p.status === 'ready' ? 'READY' : 'PRE-ORDER'}</span><h2>${esc(p.nama)}</h2><b class="price">${rp(p.harga)}</b><small>${esc(s.toko)} · ${esc(s.kelas)}</small>
       <p class="info"><i data-lucide="${p.status === 'ready' ? 'package' : 'clock'}"></i>${p.status === 'ready' ? 'Stok: ' + p.stok : 'Estimasi siap: ' + esc(p.estimasiPO)}</p></aside>
@@ -417,7 +416,7 @@ function vPesanan() {
   const kartu = pesanan.map((o) => {
     const p = Storage.getById('kk_products', o.productId);
     return `<div class="glass box rv"><b>${esc(p ? p.nama : 'Produk dihapus')}</b><p>${o.jumlah} x · ${rp(o.total)}</p><small>${new Date(o.tanggal).toLocaleDateString('id-ID')}</small>
-    ${o.state !== 'selesai' ? '<p class="info">Status: ' + o.state + '</p>' : `<a class="btn y sm" href="#/rating/${o.id}">Beri Rating</a>`}</div>`;
+    ${o.state !== 'selesai' ? '<p class="info">Status: ' + o.state + '</p>' : `<a class="btn y sm" href="/rating/${o.id}">Beri Rating</a>`}</div>`;
   }).join('');
   return `<h1>Pesanan Saya</h1><div class="cards2">${kartu || '<p class="empty">Belum ada pesanan di perangkat ini.</p>'}</div>`;
 }
@@ -426,12 +425,12 @@ function vPesanan() {
 function vRating(id) {
   const o = Storage.getById('kk_orders', id);
   if (!o) return nf();
-  if (o.state !== 'selesai') return `${back('#/pesanan')}<p class="empty">${o.state === 'dinilai' ? 'Pesanan ini sudah dinilai.' : 'Rating bisa diberikan setelah penjual menandai selesai.'}</p>`;
+  if (o.state !== 'selesai') return `${back('/pesanan')}<p class="empty">${o.state === 'dinilai' ? 'Pesanan ini sudah dinilai.' : 'Rating bisa diberikan setelah penjual menandai selesai.'}</p>`;
   const s = sellerOf(o.sellerId) || {};
   const bintang = [5, 4, 3, 2, 1]
     .map((n) => `<input type="radio" id="r${n}" name="rating" value="${n}"><label for="r${n}" aria-label="${n} bintang"><i data-lucide="star"></i></label>`)
     .join('');
-  return `${back('#/pesanan')}
+  return `${back('/pesanan')}
   <form class="glass box" data-f="rating" data-id="${o.id}" novalidate>
     <h1>Nilai ${esc(s.toko)}</h1>
     <div class="stars" role="radiogroup" aria-label="Rating">${bintang}</div>
@@ -451,7 +450,7 @@ function vLogin() {
     <p class="err" id="err"></p>
     <button class="btn y">Masuk</button>
     <button type="button" class="btn o" data-c="lupa">Lupa password</button>
-    <p class="alt">Belum punya akun? <a href="#/daftar"><b>Daftar</b></a></p>
+    <p class="alt">Belum punya akun? <a href="/daftar"><b>Daftar</b></a></p>
   </form></div>`;
 }
 
@@ -474,7 +473,7 @@ function vDaftar() {
     ${fldi('konfirmasi', 'Konfirmasi password', 'password', 'key-round', '', 'autocomplete="new-password"')}
     <p class="err" id="err"></p>
     <button class="btn y">Daftar</button>
-    <p class="alt">Sudah punya akun? <a href="#/login"><b>Masuk</b></a></p>
+    <p class="alt">Sudah punya akun? <a href="/login"><b>Masuk</b></a></p>
   </form></div>`;
 }
 
@@ -484,7 +483,7 @@ function vDash() {
   const produk = Storage.getAll('kk_products').filter((p) => p.sellerId === s.id);
   const pesanan = Storage.getAll('kk_orders').filter((o) => o.sellerId === s.id).reverse();
 
-  const kartuProduk = produk.map((p) => `<div class="glass box row2">${img(p.fotos[0], p.nama, 'th')}<div><b>${esc(p.nama)}</b><br>${rp(p.harga)} · ${p.status === 'ready' ? 'Stok ' + p.stok : 'PO'}</div><a class="ic" href="#/produk-baru/${p.id}" aria-label="Edit ${esc(p.nama)}"><i data-lucide="pencil"></i></a><button class="ic" data-c="delprod" data-id="${p.id}" aria-label="Hapus ${esc(p.nama)}"><i data-lucide="trash-2"></i></button></div>`).join('');
+  const kartuProduk = produk.map((p) => `<div class="glass box row2">${img(p.fotos[0], p.nama, 'th')}<div><b>${esc(p.nama)}</b><br>${rp(p.harga)} · ${p.status === 'ready' ? 'Stok ' + p.stok : 'PO'}</div><a class="ic" href="/produk-baru/${p.id}" aria-label="Edit ${esc(p.nama)}"><i data-lucide="pencil"></i></a><button class="ic" data-c="delprod" data-id="${p.id}" aria-label="Hapus ${esc(p.nama)}"><i data-lucide="trash-2"></i></button></div>`).join('');
 
   const kartuPesanan = pesanan.map((o) => {
     const p = Storage.getById('kk_products', o.productId);
@@ -492,9 +491,9 @@ function vDash() {
   }).join('');
 
   return `<div class="split dash">
-    <aside class="side"><div class="glass box c">${img(s.foto, s.toko, 'av big')}<h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}<a class="btn o" href="#/profil">Edit profil</a>${s.approved ? '' : '<p class="warn">Menunggu persetujuan admin. Produkmu belum tampil ke pembeli.</p>'}<button class="btn o" data-c="logout"><i data-lucide="log-out"></i>Keluar</button></div></aside>
+    <aside class="side"><div class="glass box c">${img(s.foto, s.toko, 'av big')}<h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}<a class="btn o" href="/profil">Edit profil</a>${s.approved ? '' : '<p class="warn">Menunggu persetujuan admin. Produkmu belum tampil ke pembeli.</p>'}<button class="btn o" data-c="logout"><i data-lucide="log-out"></i>Keluar</button></div></aside>
     <div class="main">
-      <div class="between"><h2>Produk Saya</h2><a class="btn y sm" href="#/produk-baru"><i data-lucide="plus"></i>Tambah</a></div>
+      <div class="between"><h2>Produk Saya</h2><a class="btn y sm" href="/produk-baru"><i data-lucide="plus"></i>Tambah</a></div>
       <div class="cards2">${kartuProduk || '<p class="empty">Belum ada produk.</p>'}</div>
       <h2>Pesanan Masuk</h2>
       <div class="cards2">${kartuPesanan || '<p class="empty">Belum ada pesanan.</p>'}</div>
@@ -508,7 +507,7 @@ function vNew() {
   const preset = [['Aman', 20], ['Standar', 30], ['Untung Besar', 40]]
     .map(([nama, margin]) => `<button type="button" class="chip" data-c="preset" data-m="${margin}">${nama}<small>${margin}%</small></button>`)
     .join('');
-  return `${back('#/dashboard')}
+  return `${back('/dashboard')}
   <form class="glass box fcols" data-f="produk" novalidate>
     <h1>Tambah Produk</h1>
     <div class="fc">
@@ -579,7 +578,7 @@ const F = {
     Storage.setObj('kk_my', [...(Storage.getObj('kk_my') || []), id]);
     const link = waLink({ jumlah, total: jumlah * p.harga, namaPembeli: d.nama, kelasPembeli: d.kelas, catatan: d.catatan }, p, sellerOf(p.sellerId));
     await load();
-    location.hash = '#/pesanan';
+    go('/pesanan');
     if (w) { w.opener = null; w.location = link; } else location.href = link;
   },
 
@@ -589,7 +588,7 @@ const F = {
     hasil(await sb.rpc('beri_nilai', { oid: form.dataset.id, r: +d.rating, komen: d.komentar }));
     await load();
     toast('Terima kasih atas penilaianmu');
-    location.hash = '#/pesanan';
+    go('/pesanan');
   },
 
   async login(form) {
@@ -618,7 +617,7 @@ const F = {
     if (!validWA(d.wa)) return fail('Nomor WhatsApp tidak valid');
     hasil(await sb.from('sellers').update({ nama: d.nama, kelas: d.kelas, toko: d.toko, deskripsi: d.deskripsi, wa: toWA(d.wa), foto: tmp.fotos[0] || '' }).eq('id', uidSaya));
     await load();
-    location.hash = '#/dashboard';
+    go('/dashboard');
   },
 
   async reset(form) {
@@ -626,7 +625,7 @@ const F = {
     if (p.length < 8) return fail('Password minimal 8 karakter');
     hasil(await sb.auth.updateUser({ password: p }));
     toast('Password diganti');
-    location.hash = '#/dashboard';
+    go('/dashboard');
   },
 
   // simpan produk baru
@@ -652,7 +651,7 @@ const F = {
     hasil(await (form.dataset.id ? t.update(isi).eq('id', form.dataset.id) : t.insert(isi)));
     await load();
     toast('Produk tersimpan');
-    location.hash = '#/dashboard';
+    go('/dashboard');
   }
 };
 
@@ -665,7 +664,7 @@ async function masuk() {
     hasil(await sb.from('sellers').insert({ id: u.id, nama, kelas, wa, toko, deskripsi }));
     await load();
   }
-  location.hash = '#/dashboard';
+  go('/dashboard');
 }
 
 // submit form
@@ -703,7 +702,7 @@ document.addEventListener('click', async (e) => {
       });
     });
   }
-  if (aksi === 'logout') { await sb.auth.signOut(); await load(); location.hash = '#/'; }
+  if (aksi === 'logout') { await sb.auth.signOut(); await load(); go('/'); }
   if (aksi === 'status') { hasil(await sb.rpc('ubah_status', { oid: tombol.dataset.id, baru: tombol.dataset.v })); await load(); route(); }
   if (aksi === 'lupa') {
     const email = $('[name=email]').value;
@@ -760,10 +759,10 @@ const INFO = {
   jual: ['Cara Jual', 'Daftar dengan email, tunggu persetujuan admin, lalu tambah produk dan kelola pesanan di dashboard.'],
   privasi: ['Kebijakan Privasi', 'Nomor WhatsApp, nama toko, dan kelas penjual tampil ke publik. Nama dan kelas pembeli dilihat penjual, dan nama pembeli tampil di ulasan. Email penjual tidak ditampilkan. Untuk menghapus data, hubungi admin.']
 };
-const vInfo = (k) => Object.hasOwn(INFO, k) ? `${back('#/')}<div class="glass box"><h1>${INFO[k][0]}</h1><p>${INFO[k][1]}</p></div>` : nf();
+const vInfo = (k) => Object.hasOwn(INFO, k) ? `${back('/')}<div class="glass box"><h1>${INFO[k][0]}</h1><p>${INFO[k][1]}</p></div>` : nf();
 const vProfil = () => {
   const s = me(); tmp.fotos = s.foto ? [s.foto] : [];
-  return `${back('#/dashboard')}<form class="glass box" data-f="profil" novalidate><h1>Edit Profil</h1>
+  return `${back('/dashboard')}<form class="glass box" data-f="profil" novalidate><h1>Edit Profil</h1>
   ${['nama', 'kelas', 'wa', 'toko', 'deskripsi'].map((k) => fld(k, k === 'wa' ? 'Nomor WhatsApp' : k[0].toUpperCase() + k.slice(1), 'text', s[k])).join('')}
   <label>Foto toko<input class="in" type="file" accept="image/*" data-file="profil"></label><div class="prevs" id="prev"></div>
   <p class="err" id="err"></p><button class="btn y">Simpan</button></form>`;
@@ -785,17 +784,17 @@ function isiEdit(id) {
 }
 
 function route() {
-  const [, a = '', b] = location.hash.slice(1).split('/');
+  const [, a = '', b] = location.pathname.split('/');
 
   // dashboard dan produk baru untuk penjual yang login
   if (['dashboard', 'produk-baru', 'profil'].includes(a) && !me()) {
-    location.hash = '#/login';
-    return;
+    history.replaceState(null, '', '/login');
+    return route();
   }
 
   if (['login', 'daftar'].includes(a) && me()) {
-    location.hash = '#/dashboard';
-    return;
+    history.replaceState(null, '', '/dashboard');
+    return route();
   }
 
   const halaman = {
@@ -833,11 +832,25 @@ function route() {
   heroStart(); // mulai atau hentikan pergantian deskripsi hero sesuai halaman
 }
 
-window.addEventListener('hashchange', async () => {
-  if (['#/dashboard', '#/pesanan'].includes(location.hash)) await load().catch(() => {});
+// URL biasa tanpa "#"
+async function pindah() {
+  if (['/dashboard', '/pesanan'].includes(location.pathname)) await load().catch(() => {});
   route();
+}
+function go(path) {
+  if (path !== location.pathname) history.pushState(null, '', path);
+  return pindah();
+}
+window.addEventListener('popstate', pindah);
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="/"]');
+  if (!link || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  go(link.getAttribute('href'));
 });
-sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { location.hash = '#/reset'; }); });
+// link lama "//..." tetap jalan
+if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1));
+sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { go('/reset'); }); });
 load()
   .then(() => (uidSaya && !me() ? masuk() : route()))
   .catch(() => { $('#view').innerHTML = '<p class="empty">Gagal terhubung ke server. Coba muat ulang.</p>'; });
