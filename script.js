@@ -534,7 +534,7 @@ function vDash() {
   }).join('');
 
   return `<div class="split dash">
-    <aside class="side"><div class="glass box c">${img(s.foto, s.toko, 'av big')}<h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}<a class="btn o" href="/profil">Edit profil</a>${s.approved ? '' : '<p class="warn">Tokomu dinonaktifkan admin. Produkmu tidak tampil ke pembeli.</p>'}<button class="btn o" data-c="logout"><i data-lucide="log-out"></i>Keluar</button></div></aside>
+    <aside class="side"><div class="glass box c">${img(s.foto, s.toko, 'av big')}<h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}<a class="btn o" href="/profil">Edit profil</a>${s.approved ? '' : '<p class="warn">Tokomu dinonaktifkan admin. Produkmu tidak tampil ke pembeli.</p>'}<button class="btn o" data-c="notif">Aktifkan notifikasi</button><button class="btn o" data-c="logout"><i data-lucide="log-out"></i>Keluar</button></div></aside>
     <div class="main">
       <div class="between"><h2>Produk Saya</h2><a class="btn y sm" href="/produk-baru"><i data-lucide="plus"></i>Tambah</a></div>
       <div class="cards2">${kartuProduk || '<p class="empty">Belum ada produk.</p>'}</div>
@@ -751,7 +751,8 @@ document.addEventListener('click', async (e) => {
       });
     });
   }
-  if (aksi === 'logout') { await sb.auth.signOut(); await load(); go('/'); }
+  if (aksi === 'notif') await aktifkanNotif().catch(() => notifError('Gagal mengaktifkan notifikasi'));
+  if (aksi === 'logout') { await matikanNotif().catch(() => {}); await sb.auth.signOut(); await load(); go('/'); }
   if (aksi === 'status') { hasil(await sb.rpc('ubah_status', { oid: tombol.dataset.id, baru: tombol.dataset.v })); await load(); route(); }
   if (aksi === 'lupa') {
     const email = $('[name=email]').value;
@@ -875,11 +876,46 @@ function route() {
   if (a === 'produk-baru' && b) isiEdit(b);
   if (a === 'profil') showPrev();
   window.scrollTo(0, 0);
+  $('.bottom').classList.remove('sembunyi');
+  // dibuka dari notifikasi: sorot pesanannya
+  const id = new URLSearchParams(location.search).get('pesanan');
+  const tombol = id && [...document.querySelectorAll('[data-c=status]')].find((x) => x.dataset.id === id);
+  if (tombol) { tombol.parentElement.classList.add('sorot'); tombol.parentElement.scrollIntoView({ block: 'center' }); }
   lucide.createIcons();
   reveal();
   heroI = 0;
   heroStart(); // mulai atau hentikan pergantian deskripsi hero sesuai halaman
 }
+
+// notifikasi pesanan (Web Push)
+async function aktifkanNotif() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return notifError('Browser ini belum mendukung notifikasi. Di iPhone, tambahkan ke Layar Utama dulu.');
+  if (!ENV.vapid) return notifError('Notifikasi belum diatur admin');
+  if (await Notification.requestPermission() !== 'granted') return toast('Izin notifikasi ditolak', 'warn');
+  await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ENV.vapid });
+  const { endpoint, keys } = sub.toJSON();
+  hasil(await sb.from('push_subs').upsert({ endpoint, p256dh: keys.p256dh, auth: keys.auth }));
+  toast('Notifikasi aktif');
+}
+async function matikanNotif() {
+  const reg = await navigator.serviceWorker?.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return;
+  await sb.from('push_subs').delete().eq('endpoint', sub.endpoint);
+  await sub.unsubscribe();
+}
+
+// menu bawah sembunyi saat gulir ke bawah
+let yLama = 0;
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  if (Math.abs(y - yLama) < 8) return;
+  const dasar = window.innerHeight + y >= document.body.scrollHeight - 8;
+  $('.bottom').classList.toggle('sembunyi', y > yLama && y > 80 && !dasar);
+  yLama = y;
+}, { passive: true });
 
 // URL biasa tanpa "#"
 async function pindah() {
