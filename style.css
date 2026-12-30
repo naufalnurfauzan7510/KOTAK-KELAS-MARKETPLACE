@@ -2112,3 +2112,4 @@ a.seller {
   }
 }
 .back{position:static}
+html { scrollbar-gutter: stable; }
