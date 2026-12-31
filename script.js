@@ -453,18 +453,30 @@ function vPesan(id) {
 }
 
 // Riwayat pesanan di perangkat ini
-function vPesanan() {
-  const idSaya = Storage.getObj('kk_my') || [];
-  const pesanan = Storage.getAll('kk_orders').filter((o) => idSaya.includes(o.id)).reverse();
-  const kartu = pesanan.map((o) => {
-    const p = Storage.getById('kk_products', o.productId);
-    return `<div class="glass box rv"><b>${esc(p ? p.nama : 'Produk dihapus')}</b><p>${o.jumlah} x · ${rp(o.total)}</p><small>${new Date(o.tanggal).toLocaleDateString('id-ID')}</small>
-    ${o.state !== 'selesai' ? '<p class="info">Status: ' + o.state + '</p>' : `<a class="btn y sm" href="/rating/${o.id}">Beri Rating</a>`}</div>`;
-  }).join('');
-  return `<h1>Pesanan Saya</h1><div class="cards2">${kartu || '<p class="empty">Belum ada pesanan di perangkat ini.</p>'}</div>`;
+// status pesanan: label dan tab
+const STATUS = { baru: 'Menunggu', diproses: 'Diproses', selesai: 'Selesai', dinilai: 'Selesai', batal: 'Dibatalkan' };
+let tabPesanan = 'semua';
+let tabDash = 'pesanan';
+const tabs = (aksi, aktif, daftar) => `<div class="tabs">${daftar.map(([v, l]) => `<button type="button" class="chip${v === aktif ? ' on' : ''}" data-c="${aksi}" data-v="${v}" aria-pressed="${v === aktif}">${l}</button>`).join('')}</div>`;
+const lencana = (st) => `<span class="st st-${st}">${STATUS[st] || esc(st)}</span>`;
+
+function kartuOrder(o, aksi, pembeli) {
+  const p = Storage.getById('kk_products', o.productId);
+  return `<div class="glass box kartu">
+    <div class="baris">${img(p?.fotos[0], p?.nama || 'Produk', 'th')}<div class="isi"><b>${esc(p ? p.nama : 'Produk dihapus')}</b>
+    <small>${o.jumlah} × · ${new Date(o.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</small><b class="price">${rp(o.total)}</b></div>${lencana(o.state)}</div>
+    ${pembeli ? `<p>${esc(o.namaPembeli)} · ${esc(o.kelasPembeli)}</p>${o.catatan ? `<small>Catatan: ${esc(o.catatan)}</small>` : ''}` : ''}${aksi ? `<div class="aksi">${aksi}</div>` : ''}</div>`;
 }
 
-// format rating penjual
+function vPesanan() {
+  const idSaya = Storage.getObj('kk_my') || [];
+  const cocok = { semua: () => true, diproses: (o) => o.state === 'diproses', selesai: (o) => ['selesai', 'dinilai'].includes(o.state), batal: (o) => o.state === 'batal' };
+  const kartu = Storage.getAll('kk_orders').filter((o) => idSaya.includes(o.id) && cocok[tabPesanan](o)).reverse()
+    .map((o) => kartuOrder(o, o.state === 'selesai' ? `<a class="btn y sm" href="/rating/${o.id}">Beri Rating</a>` : '')).join('');
+  return `<h1>Pesanan Saya</h1>${tabs('tabP', tabPesanan, [['semua', 'Semua'], ['diproses', 'Diproses'], ['selesai', 'Selesai'], ['batal', 'Dibatalkan']])}
+  <div class="cards2">${kartu || '<p class="empty">Belum ada pesanan di sini.</p>'}</div>`;
+}
+
 function vRating(id) {
   const o = Storage.getById('kk_orders', id);
   if (!o) return nf();
@@ -475,8 +487,12 @@ function vRating(id) {
     .join('');
   return `${back('/pesanan')}
   <form class="glass box" data-f="rating" data-id="${o.id}" novalidate>
-    <h1>Nilai ${esc(s.toko)}</h1>
+    <h1>Gimana pesananmu?</h1>
+    ${img(Storage.getById('kk_products', o.productId)?.fotos[0], s.toko, 'foto-nilai')}
+    <p class="tengah">${esc(s.toko)}</p>
     <div class="stars" role="radiogroup" aria-label="Rating">${bintang}</div>
+    <p class="tengah kata" id="kata" aria-live="polite"></p>
+    <div class="cepat">${['Enak', 'Ramah', 'Cepat'].map((t) => `<label><input type="checkbox" name="tag" value="${t}"><span>${t}</span></label>`).join('')}</div>
     <label>Komentar singkat<textarea class="in" name="komentar" maxlength="200"></textarea></label>
     <p class="err" id="err"></p>
     <button class="btn y">Kirim Rating</button>
@@ -525,22 +541,25 @@ function vDash() {
   const s = me();
   const produk = Storage.getAll('kk_products').filter((p) => p.sellerId === s.id);
   const pesanan = Storage.getAll('kk_orders').filter((o) => o.sellerId === s.id).reverse();
+  const baru = pesanan.filter((o) => o.state === 'baru').length;
+  const nilai = Storage.getAll('kk_reviews').filter((r) => r.sellerId === s.id);
+  const rata = nilai.length ? (nilai.reduce((t, r) => t + r.rating, 0) / nilai.length).toFixed(1) : '–';
 
   const kartuProduk = produk.map((p) => `<div class="glass box row2">${img(p.fotos[0], p.nama, 'th')}<div><b>${esc(p.nama)}</b><br>${rp(p.harga)} · ${p.status === 'ready' ? 'Stok ' + p.stok : 'PO'}</div><a class="ic" href="/produk-baru/${p.id}" aria-label="Edit ${esc(p.nama)}"><i data-lucide="pencil"></i></a><button class="ic" data-c="delprod" data-id="${p.id}" aria-label="Hapus ${esc(p.nama)}"><i data-lucide="trash-2"></i></button></div>`).join('');
 
-  const kartuPesanan = pesanan.map((o) => {
-    const p = Storage.getById('kk_products', o.productId);
-    return `<div class="glass box"><b>${esc(p ? p.nama : 'Produk dihapus')}</b> x${o.jumlah}<p>${esc(o.namaPembeli)} · ${esc(o.kelasPembeli)}</p><b class="price">${rp(o.total)}</b>${o.catatan ? '<small>Catatan: ' + esc(o.catatan) + '</small>' : ''}<p>Status: <b>${o.state}</b></p>${['baru', 'diproses'].includes(o.state) ? (o.state === 'baru' ? [['diproses', 'Proses'], ['selesai', 'Selesai'], ['batal', 'Batalkan']] : [['selesai', 'Selesai'], ['batal', 'Batalkan']]).map(([v, l]) => `<button class="btn o sm" data-c="status" data-id="${o.id}" data-v="${v}">${l}</button>`).join(' ') : ''}</div>`;
-  }).join('');
+  const tombol = (o, v, l, kelas) => `<button type="button" class="${kelas}" data-c="status" data-id="${o.id}" data-v="${v}">${l}</button>`;
+  const kartuPesanan = pesanan.map((o) => kartuOrder(o, ['baru', 'diproses'].includes(o.state)
+    ? tombol(o, o.state === 'baru' ? 'diproses' : 'selesai', o.state === 'baru' ? 'Proses' : 'Selesai', 'btn y sm') + tombol(o, 'batal', 'Batalkan', 'batal-kecil') : '', true)).join('');
 
-  return `<div class="split dash">
-    <aside class="side"><div class="glass box c">${img(s.foto, s.toko, 'av big')}<h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small>${star(s.id)}<a class="btn o" href="/profil">Edit profil</a>${s.approved ? '' : '<p class="warn">Tokomu dinonaktifkan admin. Produkmu tidak tampil ke pembeli.</p>'}<button class="btn o" data-c="notif">Aktifkan notifikasi</button><button class="btn o" data-c="logout"><i data-lucide="log-out"></i>Keluar</button></div></aside>
-    <div class="main">
-      <div class="between"><h2>Produk Saya</h2><a class="btn y sm" href="/produk-baru"><i data-lucide="plus"></i>Tambah</a></div>
-      <div class="cards2">${kartuProduk || '<p class="empty">Belum ada produk.</p>'}</div>
-      <h2>Pesanan Masuk</h2>
-      <div class="cards2">${kartuPesanan || '<p class="empty">Belum ada pesanan.</p>'}</div>
-    </div></div>`;
+  return `<div class="dash">
+    <div class="kepala">${img(s.foto, s.toko, 'av')}<div class="isi"><h1>${esc(s.toko)}</h1><small>${esc(s.nama)} · ${esc(s.kelas)}</small></div>
+      <details class="menu"><summary aria-label="Pengaturan"><i data-lucide="settings"></i></summary><div><a href="/profil">Edit profil</a><button type="button" data-c="notif">Aktifkan notifikasi</button><button type="button" data-c="logout">Keluar</button></div></details></div>
+    ${s.approved ? '' : '<p class="warn">Tokomu dinonaktifkan admin. Produkmu tidak tampil ke pembeli.</p>'}
+    <div class="angka"><div><b>${baru}</b>Pesanan baru</div><div><b>${produk.length}</b>Produk</div><div><b>★ ${rata}</b>Rating</div></div>
+    ${tabs('tabD', tabDash, [['pesanan', `Pesanan${baru ? ` (${baru})` : ''}`], ['produk', 'Produk']])}
+    ${tabDash === 'produk' ? `<div class="between"><h2>Produk Saya</h2><a class="btn y sm" href="/produk-baru"><i data-lucide="plus"></i>Tambah</a></div><div class="cards2">${kartuProduk || '<p class="empty">Belum ada produk.</p>'}</div>`
+    : `<div class="cards2">${kartuPesanan || '<p class="empty">Belum ada pesanan.</p>'}</div>`}
+  </div>`;
 }
 
 // format tambah produk dan hitungan harga
@@ -628,7 +647,7 @@ const F = {
   async rating(form) {
     const d = Object.fromEntries(new FormData(form));
     if (!d.rating) return fail('Pilih bintang 1-5');
-    hasil(await sb.rpc('beri_nilai', { oid: form.dataset.id, r: +d.rating, komen: d.komentar }));
+    hasil(await sb.rpc('beri_nilai', { oid: form.dataset.id, r: +d.rating, komen: [new FormData(form).getAll('tag').join(', '), d.komentar].filter(Boolean).join('. ').slice(0, 200) }));
     await load();
     toast('Terima kasih atas penilaianmu');
     go('/pesanan');
@@ -753,7 +772,14 @@ document.addEventListener('click', async (e) => {
   }
   if (aksi === 'notif') await aktifkanNotif().catch(() => notifError('Gagal mengaktifkan notifikasi'));
   if (aksi === 'logout') { await matikanNotif().catch(() => {}); await sb.auth.signOut(); await load(); go('/'); }
-  if (aksi === 'status') { hasil(await sb.rpc('ubah_status', { oid: tombol.dataset.id, baru: tombol.dataset.v })); await load(); route(); }
+  if (aksi === 'tabP' || aksi === 'tabD') {
+    if (aksi === 'tabP') tabPesanan = tombol.dataset.v; else tabDash = tombol.dataset.v;
+    route();
+  }
+  if (aksi === 'status') {
+    if (tombol.dataset.v === 'batal' && !await konfirmasi({ judul: 'Batalkan pesanan?', teks: 'Pesanan tidak bisa dikembalikan.', ya: 'Ya, batalkan', batal: 'Tidak' })) return;
+    hasil(await sb.rpc('ubah_status', { oid: tombol.dataset.id, baru: tombol.dataset.v })); await load(); route();
+  }
   if (aksi === 'lupa') {
     const email = $('[name=email]').value;
     if (!email) return fail('Isi email dulu');
@@ -879,8 +905,9 @@ function route() {
   $('.bottom').classList.remove('sembunyi');
   // dibuka dari notifikasi: sorot pesanannya
   const id = new URLSearchParams(location.search).get('pesanan');
+  if (id && tabDash !== 'pesanan') { tabDash = 'pesanan'; return route(); }
   const tombol = id && [...document.querySelectorAll('[data-c=status]')].find((x) => x.dataset.id === id);
-  if (tombol) { tombol.parentElement.classList.add('sorot'); tombol.parentElement.scrollIntoView({ block: 'center' }); }
+  if (tombol) { tombol.closest('.kartu').classList.add('sorot'); tombol.closest('.kartu').scrollIntoView({ block: 'center' }); }
   lucide.createIcons();
   reveal();
   heroI = 0;
@@ -916,6 +943,11 @@ window.addEventListener('scroll', () => {
   $('.bottom').classList.toggle('sembunyi', y > yLama && y > 80 && !dasar);
   yLama = y;
 }, { passive: true });
+
+// label bintang di halaman rating
+document.addEventListener('change', (e) => {
+  if (e.target.name === 'rating') $('#kata').textContent = ['', 'Kurang', 'Lumayan', 'Cukup', 'Bagus', 'Mantap'][e.target.value];
+});
 
 // URL biasa tanpa "#"
 async function pindah() {
