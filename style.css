@@ -2069,9 +2069,6 @@ h1, h2, h3 { color: var(--ink); }
 /* morph: tombol jadi bulat berputar, lalu centang */
 form .btn.y { transition: width .25s ease-in-out, border-radius .25s ease-in-out, transform .1s ease-in-out; }
 form .btn.y.muat, form .btn.y.ok, .auth form .btn.y.muat, .auth form .btn.y.ok { width: 52px; min-width: 52px; height: 52px; padding: 0; margin-inline: auto; align-self: center; border-radius: 50%; font-size: 0; opacity: 1; justify-content: center; }
-.btn.y.muat > *, .btn.y.ok > * { display: none; }
-.btn.y.muat::after { content: ''; width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--blue-dark); border-right-color: transparent; animation: putar .7s linear infinite; }
-.btn.y.ok::after { content: '✓'; font-size: 24px; font-weight: 700; color: var(--blue-dark); }
 @keyframes putar { to { transform: rotate(360deg); } }
 
 /* teks: tebal 400/600/800, jarak kelipatan 4px */
@@ -2155,7 +2152,36 @@ body.gulir .top-in { box-shadow: 0 6px 18px rgba(17, 24, 39, .14); }
 #splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #0234ad; color: #f9e208; font: 700 24px 'Plus Jakarta Sans', system-ui, sans-serif; animation: hilang .2s 8s forwards; }
 #splash img { border-radius: 24px; animation: muncul .5s ease-out both; }
 #splash b { animation: muncul .4s .35s ease-out both; }
-#splash.out { animation: hilang .2s ease-in forwards; }
+#splash.out { animation: hilang .4s ease-in-out forwards; }
 @keyframes muncul { from { opacity: 0; transform: translateY(16px) scale(.8); } }
 @keyframes hilang { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { #splash img, #splash b { animation: none; } }
+
+/* loading tetap di tengah, ikon Lucide */
+form .btn.y.muat, form .btn.y.ok { display: flex; margin-inline: auto; }
+.btn.y > .ik-muat, .btn.y > .ik-ok { display: none; width: 24px; height: 24px; flex: 0 0 24px; color: var(--blue-dark); }
+.btn.y.muat > .ik-muat { display: block; animation: putar .8s linear infinite; }
+.btn.y.ok > .ik-ok { display: block; }
+.btn.y.ok > .ik-ok path { stroke-dasharray: 24; animation: gambar .4s ease-out both; }
+@keyframes gambar { from { stroke-dashoffset: 24; } }
+
+/* tombol kembali dan aksi: bulat, tembus pandang */
+.back, .bulat { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .7); border: 1px solid rgba(17, 24, 39, .08); display: flex; align-items: center; justify-content: center; color: var(--blue); cursor: pointer; }
+.bar-produk { position: sticky; top: calc(var(--top) + 8px); z-index: 25; display: flex; align-items: center; gap: 8px; height: 60px; padding: 8px; margin-bottom: -60px; border-radius: 30px; }
+.bar-produk .back { position: static; margin: 0 auto 0 0; }
+.bar-produk .bulat { position: relative; }
+.bar-produk em { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--yellow); color: var(--blue-dark); font: 700 11px/18px 'Inter', sans-serif; text-align: center; }
+body.lewat-foto .bar-produk { background: #fff; box-shadow: 0 6px 18px rgba(17, 24, 39, .12); }
+@media (max-width: 959px) { body.di-produk .top { display: none; } body.di-produk .bar-produk { top: calc(env(safe-area-inset-top, 0px) + 8px); margin-top: calc(8px - var(--top)); } }
+.beli button { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 50%; border: 1px solid #e5e7eb; background: #fff; color: var(--blue); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.judul-geser { padding-left: 60px; min-height: 44px; }
+.item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.item .th { width: 56px; height: 56px; flex: 0 0 56px; object-fit: cover; border-radius: 12px; }
+.qty { display: flex; align-items: center; gap: 8px; }
+.qty button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #e5e7eb; background: #fff; font-size: 20px; cursor: pointer; }
+form[data-f=keranjang] { margin-bottom: 16px; }
+.bar-produk summary.bulat { border-radius: 50%; background: rgba(255, 255, 255, .7); }
+.beli { gap: 8px; }
+.beli a:not(.pesan), .beli button { width: 48px; height: 48px; flex: 0 0 48px; }
+.beli .pesan { font-size: 13px; white-space: nowrap; }
+.judul-geser { margin-top: 8px; display: flex; align-items: center; }

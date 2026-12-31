@@ -391,12 +391,61 @@ const vProduk = () => `<h1>Semua Produk</h1>
   <div class="shop"><aside class="filters">${fbar()}</aside><div class="grid" id="list">${listP()}</div></div>`;
 
 // detail
+// keranjang: disimpan di HP pembeli, dikelompokkan per toko
+const isiKeranjang = () => (Storage.getObj('kk_keranjang') || []).filter((x) => Storage.getById('kk_products', x.id));
+
+function vKeranjang() {
+  const grup = {};
+  isiKeranjang().forEach((x) => { const p = Storage.getById('kk_products', x.id); (grup[p.sellerId] ||= []).push({ ...x, p }); });
+  const toko = Object.entries(grup).map(([sid, list]) => {
+    const total = list.reduce((t, x) => t + x.jumlah * x.p.harga, 0);
+    return `<form class="glass box" data-f="keranjang" data-id="${sid}" novalidate><h2>${esc(sellerOf(sid)?.toko)}</h2>
+    ${list.map((x) => `<div class="item">${img(x.p.fotos[0], x.p.nama, 'th')}<div class="isi"><b>${esc(x.p.nama)}</b><span class="price">${rp(x.p.harga)}</span></div>
+      <div class="qty"><button type="button" data-c="qty" data-id="${x.id}" data-v="-1" aria-label="Kurangi">−</button><span>${x.jumlah}</span><button type="button" data-c="qty" data-id="${x.id}" data-v="1" aria-label="Tambah">+</button></div></div>`).join('')}
+    ${fld('nama', 'Nama pembeli', 'text', '')}${fld('kelas', 'Kelas pembeli', 'text', '')}
+    <p><b>Total: ${rp(total)}</b></p><button class="btn y">Pesan via WhatsApp</button></form>`;
+  }).join('');
+  return `${back('/produk')}<h1 class="judul-geser">Keranjang</h1>${toko || '<p class="empty">Keranjang masih kosong.</p>'}`;
+}
+
+function ubahKeranjang(id, delta) {
+  const p = Storage.getById('kk_products', id);
+  const list = isiKeranjang();
+  let x = list.find((i) => i.id === id);
+  if (!x) { x = { id, jumlah: 0 }; list.push(x); }
+  const maks = p.status === 'ready' ? Math.min(p.stok, 100) : 100;
+  if (x.jumlah + delta > maks) return toast('Jumlah melebihi stok', 'warn');
+  x.jumlah += delta;
+  Storage.setObj('kk_keranjang', list.filter((i) => i.jumlah > 0));
+  if (delta > 0 && location.pathname !== '/keranjang') toast('Masuk keranjang');
+  segarPaksa();
+}
+
+// gambar ulang di posisi yang sama, ketikan nama/kelas dipertahankan
+function segarPaksa() {
+  const y = window.scrollY;
+  const isian = [...document.querySelectorAll('form[data-f=keranjang]')].map((f) => [f.dataset.id, f.elements.nama.value, f.elements.kelas.value]);
+  route();
+  isian.forEach(([sid, nama, kelas]) => { const f = $(`form[data-id="${sid}"]`); if (f) { f.elements.nama.value = nama; f.elements.kelas.value = kelas; } });
+  document.querySelectorAll('.rv').forEach((x) => x.classList.add('in'));
+  window.scrollTo(0, y);
+}
+
+async function bagikan() {
+  const data = { title: document.querySelector('#view h1')?.textContent || 'Kotak Kelas', url: location.href };
+  if (navigator.share) return navigator.share(data).catch(() => {});
+  await navigator.clipboard.writeText(data.url).then(() => toast('Link disalin'), () => notifError('Gagal menyalin link'));
+}
+
 function vDetail(id) {
   const p = Storage.getById('kk_products', id);
   if (!p) return nf();
   const s = sellerOf(p.sellerId) || {};
   const foto = p.fotos.length ? p.fotos : [''];
-  return `${back('/produk')}
+  return `<div class="bar-produk">${back('/produk')}
+    <button type="button" class="bulat" data-c="bagi" aria-label="Bagikan produk"><i data-lucide="share-2"></i></button>
+    <a class="bulat" href="/keranjang" aria-label="Keranjang"><i data-lucide="shopping-cart"></i>${isiKeranjang().length ? `<em>${isiKeranjang().length}</em>` : ''}</a>
+    <details class="menu"><summary class="bulat" aria-label="Menu lainnya"><i data-lucide="more-vertical"></i></summary><div><a href="/">Beranda</a><a href="/pesanan">Pesanan Saya</a><a href="/info/belanja">Cara Belanja</a></div></details></div>
   <div class="dwrap">
     <div class="dl"><div class="gal glass">${foto.map((f) => img(f, p.nama, 'gimg')).join('')}</div></div>
     <div class="dr">
@@ -410,6 +459,7 @@ function vDetail(id) {
   <div class="beli">
     <a target="_blank" rel="noopener" href="https://wa.me/${toWA(s.wa)}"><i data-lucide="message-circle"></i>Chat</a>
     <a href="/penjual/${s.id}"><i data-lucide="store"></i>Toko</a>
+    ${p.status === 'ready' && p.stok < 1 ? '' : `<button type="button" data-c="tambah" data-id="${p.id}" aria-label="Tambah ke keranjang"><i data-lucide="shopping-cart"></i></button>`}
     ${p.status === 'ready' && p.stok < 1 ? '<span class="pesan habis">Stok Habis</span>' : `<a class="pesan" href="/pesan/${p.id}">${p.status === 'ready' ? 'Pesan Sekarang' : 'Pre-Order Sekarang'}</a>`}
   </div>
     </div></div>`;
@@ -473,7 +523,7 @@ function vPesanan() {
   const cocok = { semua: () => true, diproses: (o) => o.state === 'diproses', selesai: (o) => ['selesai', 'dinilai'].includes(o.state), batal: (o) => o.state === 'batal' };
   const kartu = Storage.getAll('kk_orders').filter((o) => idSaya.includes(o.id) && cocok[tabPesanan](o)).reverse()
     .map((o) => kartuOrder(o, o.state === 'selesai' ? `<a class="btn y sm" href="/rating/${o.id}">Beri Rating</a>` : '')).join('');
-  return `<h1>Pesanan Saya</h1>${tabs('tabP', tabPesanan, [['semua', 'Semua'], ['diproses', 'Diproses'], ['selesai', 'Selesai'], ['batal', 'Dibatalkan']])}
+  return `<div class="between"><h1>Pesanan Saya</h1><a class="btn o sm" href="/keranjang">Keranjang (${isiKeranjang().length})</a></div>${tabs('tabP', tabPesanan, [['semua', 'Semua'], ['diproses', 'Diproses'], ['selesai', 'Selesai'], ['batal', 'Dibatalkan']])}
   <div class="cards2">${kartu || '<p class="empty">Belum ada pesanan di sini.</p>'}</div>`;
 }
 
@@ -644,6 +694,31 @@ const F = {
     if (w) { w.opener = null; w.location = link; } else location.href = link;
   },
 
+  async keranjang(form) {
+    const d = Object.fromEntries(new FormData(form));
+    if (!d.nama.trim() || !d.kelas.trim()) return notifError('Nama dan kelas wajib diisi');
+    const sid = form.dataset.id;
+    const list = isiKeranjang().filter((x) => Storage.getById('kk_products', x.id).sellerId === sid);
+    const w = window.open('', '_blank');
+    const baris = [];
+    let total = 0;
+    for (const x of list) {
+      const p = Storage.getById('kk_products', x.id);
+      const { data: id, error } = await sb.rpc('buat_pesanan', { pid: x.id, n: d.nama, k: d.kelas, j: x.jumlah, c: '' });
+      if (error) { notifError(`${p.nama}: ${error.message}`); break; }
+      Storage.setObj('kk_my', [...(Storage.getObj('kk_my') || []), id]);
+      Storage.setObj('kk_keranjang', isiKeranjang().filter((i) => i.id !== x.id));
+      baris.push(`- ${p.nama} x${x.jumlah} = ${rp(x.jumlah * p.harga)}`);
+      total += x.jumlah * p.harga;
+    }
+    if (!baris.length) return w?.close();
+    const teks = `Halo ${sellerOf(sid).toko}, saya mau pesan:\n${baris.join('\n')}\nTotal: ${rp(total)}\nNama: ${d.nama}\nKelas: ${d.kelas}`;
+    const link = `https://wa.me/${toWA(sellerOf(sid).wa)}?text=${encodeURIComponent(teks)}`;
+    await load();
+    go('/pesanan');
+    if (w) { w.opener = null; w.location = link; } else location.href = link;
+  },
+
   async rating(form) {
     const d = Object.fromEntries(new FormData(form));
     if (!d.rating) return fail('Pilih bintang 1-5');
@@ -741,8 +816,12 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const b = form.querySelector('.btn.y');
   b.disabled = true; // cegah kirim dobel
-  if (['login', 'daftar'].includes(form.dataset.f)) b.classList.add('muat');
-  Promise.resolve(F[form.dataset.f](form)).finally(() => { b.disabled = false; b.classList.remove('muat', 'ok'); });
+  if (['login', 'daftar'].includes(form.dataset.f)) {
+    b.insertAdjacentHTML('beforeend', '<i class="ik-muat" data-lucide="loader-circle"></i><i class="ik-ok" data-lucide="check"></i>');
+    lucide.createIcons();
+    b.classList.add('muat');
+  }
+  Promise.resolve(F[form.dataset.f](form)).finally(() => { b.disabled = false; b.classList.remove('muat', 'ok'); b.querySelectorAll('.ik-muat, .ik-ok').forEach((x) => x.remove()); });
 });
 
 // klik tombol
@@ -776,6 +855,9 @@ document.addEventListener('click', async (e) => {
     if (aksi === 'tabP') tabPesanan = tombol.dataset.v; else tabDash = tombol.dataset.v;
     route();
   }
+  if (aksi === 'bagi') await bagikan();
+  if (aksi === 'tambah') ubahKeranjang(tombol.dataset.id, 1);
+  if (aksi === 'qty') ubahKeranjang(tombol.dataset.id, +tombol.dataset.v);
   if (aksi === 'status') {
     if (tombol.dataset.v === 'batal' && !await konfirmasi({ judul: 'Batalkan pesanan?', teks: 'Pesanan tidak bisa dikembalikan.', ya: 'Ya, batalkan', batal: 'Tidak' })) return;
     hasil(await sb.rpc('ubah_status', { oid: tombol.dataset.id, baru: tombol.dataset.v })); await load(); route();
@@ -873,6 +955,7 @@ function route() {
     return route();
   }
 
+  document.body.classList.toggle('di-produk', a === 'produk' && !!b);
   const halaman = {
     '': vHome,
     produk: () => (b ? vDetail(b) : vProduk()),
@@ -884,6 +967,7 @@ function route() {
     daftar: vDaftar,
     dashboard: vDash,
     'produk-baru': vNew,
+    keranjang: vKeranjang,
     profil: vProfil,
     reset: vReset,
     info: () => vInfo(b)
@@ -896,7 +980,7 @@ function route() {
   document.documentElement.dataset.p = nama;
 
   // menu aktif
-  const k = { '': 0, produk: 1, penjual: 1, pesan: 1, pesanan: 2, rating: 2, info: 0 }[a] ?? 3;
+  const k = { '': 0, produk: 1, penjual: 1, pesan: 1, pesanan: 2, rating: 2, info: 0, keranjang: 1 }[a] ?? 3;
   document.querySelectorAll('[data-k]').forEach((el) => el.classList.toggle('on', +el.dataset.k === k));
 
   if (a === 'produk-baru' && b) isiEdit(b);
@@ -939,6 +1023,7 @@ let yLama = 0;
 window.addEventListener('scroll', () => {
   const y = window.scrollY;
   document.body.classList.toggle('gulir', y > 4);
+  document.body.classList.toggle('lewat-foto', y > 220);
   if (Math.abs(y - yLama) < 8) return;
   const dasar = window.innerHeight + y >= document.body.scrollHeight - 8;
   $('.bottom').classList.toggle('sembunyi', y > yLama && y > 80 && !dasar);
@@ -1011,10 +1096,10 @@ const tutupSplash = () => {
   const el = $('#splash');
   if (!el) return;
   el.classList.add('out');
-  setTimeout(() => el.remove(), 200);
+  setTimeout(() => el.remove(), 400);
 };
 $('#splash').addEventListener('click', tutupSplash);
-const minimal = new Promise((selesai) => setTimeout(selesai, 1200));
+const minimal = new Promise((selesai) => setTimeout(selesai, 2000));
 
 load()
   .then(() => (uidSaya && !me() ? masuk() : route()))
