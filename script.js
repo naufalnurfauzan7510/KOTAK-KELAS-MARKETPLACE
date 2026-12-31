@@ -938,6 +938,7 @@ async function matikanNotif() {
 let yLama = 0;
 window.addEventListener('scroll', () => {
   const y = window.scrollY;
+  document.body.classList.toggle('gulir', y > 4);
   if (Math.abs(y - yLama) < 8) return;
   const dasar = window.innerHeight + y >= document.body.scrollHeight - 8;
   $('.bottom').classList.toggle('sembunyi', y > yLama && y > 80 && !dasar);
@@ -968,6 +969,54 @@ document.addEventListener('click', (e) => {
 // link lama "//..." tetap jalan
 if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1));
 sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { go('/reset'); }); });
+// ===== update langsung tanpa refresh =====
+// gambar ulang tanpa lompat; form dan kolom yang sedang diketik tidak diganggu
+function segar() {
+  if ($('#view form') || $('#view input:focus') || $('#view details[open]')) return;
+  const y = window.scrollY;
+  route();
+  document.querySelectorAll('.rv').forEach((x) => x.classList.add('in'));
+  window.scrollTo(0, y);
+}
+let jeda;
+const segarNanti = () => { clearTimeout(jeda); jeda = setTimeout(segar, 300); };
+
+// hanya produk yang berubah yang diambil ulang
+async function produkBerubah({ eventType, new: baru, old }) {
+  const id = eventType === 'DELETE' ? old.id : baru.id;
+  const { data, error } = eventType === 'DELETE' ? { data: [] } : await sb.from('products').select().eq('id', id);
+  if (error) return;
+  const i = db.kk_products.findIndex((p) => p.id === id);
+  if (!data.length) { if (i >= 0) db.kk_products.splice(i, 1); }
+  else if (i >= 0) db.kk_products[i] = data[0];
+  else db.kk_products.unshift(data[0]);
+  segarNanti();
+}
+
+async function pesananBerubah() {
+  await load().catch(() => {});
+  segarNanti();
+}
+
+sb.channel('langsung')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, produkBerubah)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, pesananBerubah)
+  .subscribe();
+
+// pembeli: ambil status terbaru saat kembali ke website (mis. dari WhatsApp)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pesananBerubah(); });
+
+// animasi pembuka 1,2 detik, bisa dilewati dengan ketukan
+const tutupSplash = () => {
+  const el = $('#splash');
+  if (!el) return;
+  el.classList.add('out');
+  setTimeout(() => el.remove(), 200);
+};
+$('#splash').addEventListener('click', tutupSplash);
+const minimal = new Promise((selesai) => setTimeout(selesai, 1200));
+
 load()
   .then(() => (uidSaya && !me() ? masuk() : route()))
+  .finally(() => minimal.then(tutupSplash))
   .catch(() => { $('#view').innerHTML = '<p class="empty">Gagal terhubung ke server. Coba muat ulang.</p>'; });
