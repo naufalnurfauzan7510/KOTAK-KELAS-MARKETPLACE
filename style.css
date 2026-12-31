@@ -2164,7 +2164,7 @@ form .btn.y.muat, form .btn.y.ok { display: flex; margin-inline: auto; }
 .btn.y.muat > .ik-muat { display: block; animation: putar .8s linear infinite; }
 .btn.y.ok > .ik-ok { display: block; }
 .btn.y.ok > .ik-ok path { stroke-dasharray: 24; animation: gambar .4s ease-out both; }
-@keyframes gambar { from { stroke-dashoffset: 24; } }
+@keyframes gambar { from { stroke-dashoffset: -24; } }
 
 /* tombol kembali dan aksi: bulat, tembus pandang */
 .back, .bulat { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .7); border: 1px solid rgba(17, 24, 39, .08); display: flex; align-items: center; justify-content: center; color: var(--blue); cursor: pointer; }
@@ -2186,3 +2186,5 @@ form[data-f=keranjang] { margin-bottom: 16px; }
 .beli a:not(.pesan), .beli button { width: 48px; height: 48px; flex: 0 0 48px; }
 .beli .pesan { font-size: 13px; white-space: nowrap; }
 .judul-geser { margin-top: 8px; display: flex; align-items: center; }
+/* bulat sempurna dan benar-benar di tengah */
+.auth form .btn.y.muat, .auth form .btn.y.ok, form .btn.y.muat, form .btn.y.ok { width: 52px; min-width: 52px; height: 52px; min-height: 52px; gap: 0; padding: 0; margin-left: auto !important; margin-right: auto !important; justify-self: center !important; align-self: center; }

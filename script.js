@@ -730,7 +730,7 @@ const F = {
 
   async login(form) {
     const d = Object.fromEntries(new FormData(form));
-    const { error } = await sb.auth.signInWithPassword({ email: d.email, password: d.password });
+    const { error } = await denganJeda(sb.auth.signInWithPassword({ email: d.email, password: d.password }));
     if (error) return fail('Email atau password salah, atau email belum dikonfirmasi');
     await masuk();
   },
@@ -743,7 +743,7 @@ const F = {
       : d.password !== d.konfirmasi ? 'Konfirmasi password tidak sama' : '';
     if (galat) return fail(galat);
     const profil = { nama: d.nama.trim(), kelas: d.kelas.trim(), wa: toWA(d.wa), toko: d.toko.trim(), deskripsi: d.deskripsi.trim() };
-    const { data, error } = await sb.auth.signUp({ email: d.email, password: d.password, options: { data: profil, emailRedirectTo: location.origin } });
+    const { data, error } = await denganJeda(sb.auth.signUp({ email: d.email, password: d.password, options: { data: profil, emailRedirectTo: location.origin } }));
     if (error) return notifError(error.message);
     if (!data.session) return fail('Cek emailmu untuk konfirmasi, lalu masuk.');
     await masuk();
@@ -791,6 +791,9 @@ const F = {
     go('/dashboard');
   }
 };
+
+// putaran loading minimal 0,7 detik supaya sempat terlihat
+const denganJeda = async (kerja) => (await Promise.all([kerja, new Promise((r) => setTimeout(r, 700))]))[0];
 
 // setelah login: buat profil toko bila belum ada
 async function masuk() {
