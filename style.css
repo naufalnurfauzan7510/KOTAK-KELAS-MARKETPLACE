@@ -2127,3 +2127,13 @@ form[data-f=rating] .stars svg { width: 40px; height: 40px; }
 .cepat input:checked + span { background: var(--blue); border-color: var(--blue); color: #fff; }
 .cepat input:focus-visible + span { outline: 2px solid var(--blue); }
 .cepat label { display: inline-block; width: auto; margin: 0; }
+
+/* rapikan di HP */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 599px) {
+  input, select, textarea, .in { font-size: 16px !important; } /* iPhone tidak zoom saat mengetik */
+  #view small { font-size: 12px; }
+  .btn, .logo { min-height: 44px; }
+  form .btn.y:not(.muat):not(.ok) { width: 100%; justify-content: center; }
+}
+@media (max-width: 359px) { h1 { font-size: 20px; } .tabs .chip { padding-inline: 12px; } }
