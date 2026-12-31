@@ -1096,7 +1096,7 @@ const tutupSplash = () => {
   const el = $('#splash');
   if (!el) return;
   el.classList.add('out');
-  setTimeout(() => el.remove(), 400);
+  setTimeout(() => el.remove(), 650);
 };
 $('#splash').addEventListener('click', tutupSplash);
 const minimal = new Promise((selesai) => setTimeout(selesai, 2000));
